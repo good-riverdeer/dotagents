@@ -5,31 +5,36 @@
       "source": "vercel-labs/skills",
       "sourceType": "github",
       "skillPath": "skills/find-skills/SKILL.md",
-      "computedHash": "7bc223e2aafbdbf6e50ea243ba6ef67fe432bb069ab439fea0390795dac0bf7f"
+      "computedHash": "7bc223e2aafbdbf6e50ea243ba6ef67fe432bb069ab439fea0390795dac0bf7f",
+      "commit": "e7fd0e9e52f029fe87729d8185cb8caf7049f678"
     },
     "frontend-slides": {
       "source": "zarazhangrui/frontend-slides",
       "sourceType": "github",
       "skillPath": "SKILL.md",
-      "computedHash": "1c6781287ffc504332ec81a61bc7766d2fcee8d2c99d76a463e53bba4c55b840"
+      "computedHash": "1c6781287ffc504332ec81a61bc7766d2fcee8d2c99d76a463e53bba4c55b840",
+      "commit": "9906a34d640d2111f724544cbc50f7f130569ae1"
     },
     "orca-cli": {
       "source": "stablyai/orca",
       "sourceType": "github",
       "skillPath": "skills/orca-cli/SKILL.md",
-      "computedHash": "aaf3ac336796b3d73563fe03f40ab159c4f5c0b04aabbd34306023fa72b8442b"
+      "computedHash": "7d309629c4fa9b197342f242eb590b80ab6ac9e3f1fd41baf922eab2881664f3",
+      "commit": "bc707f0bc02f70df94ac84548735af537e11a5a2"
     },
     "orca-computer-use": {
       "source": "stablyai/orca",
       "sourceType": "github",
       "skillPath": "skills/orca-computer-use/SKILL.md",
-      "computedHash": "8d29df5bcdb7125a6b2ff1dd529f90417322beb0cb5018163f59d345c3c9dfe9"
+      "computedHash": "75d63dd1a03fec75d3d036c2c6aedbbd7c5d47dbbece87da1d2a8920afa6123c",
+      "commit": "bc707f0bc02f70df94ac84548735af537e11a5a2"
     },
     "orchestration": {
       "source": "stablyai/orca",
       "sourceType": "github",
       "skillPath": "skills/orchestration/SKILL.md",
-      "computedHash": "af0cfcff5ac4d46e93d54884ab70a92890e629dc60bdb8203690431add191c02"
+      "computedHash": "335a41b8a238ba587e3129d7755bc9c324b4e9240bfebbac2beaa7823c2a72a7",
+      "commit": "bc707f0bc02f70df94ac84548735af537e11a5a2"
     }
   }
 }
