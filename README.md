@@ -111,13 +111,55 @@ jq -r '.plugins|to_entries[]|.key as $k|.value[]|"\($k) \(.version) \(.gitCommit
 `update-skills.yml`이 PR을 만들려면 저장소 설정(Settings → Actions → General)에서 "Allow GitHub Actions to create and approve pull requests"를 켜야 한다.
 플러그인은 설정 파일로 고정·자동 갱신할 수 없어서 워크플로 대상이 아니다.
 
-## 이 저장소를 글로벌에서 쓰기
+## 다른 로컬 머신에서 동기화하기
 
-원격에서 clone한 머신에서 글로벌 스킬과 지침을 이 저장소로 연결하려면 symlink를 직접 건다. 기존 파일이 있으면 먼저 백업한다.
+새 머신(또는 다른 머신)을 이 저장소 기준으로 맞추는 절차다. 필요한 CLI는 `git`, `node`(npx), `uv`, 그리고 쓰는 에이전트(`claude`, `copilot`)다.
+
+### 1. 스킬: `skills` CLI로 설치
+
+저장소를 clone하지 않고 GitHub에서 바로 전역(`-g`) 설치한다. 모든 에이전트의 전역 스킬 디렉터리(`~/.agents/skills` 등)에 들어간다.
 
 ```bash
+npx skills add good-riverdeer/dotagents -l                       # 설치 가능한 스킬 목록만 확인
+npx skills add good-riverdeer/dotagents -g -a '*' -s '*' -y      # 전부 설치
+npx skills add good-riverdeer/dotagents -g -a '*' -s git-branch-convention -y   # 하나만 설치
+```
+
+- 스킬 갱신: `npx skills update -g -y`
+- 설치된 스킬 확인: `npx skills list -g`
+- 기본 브랜치(`main`)에 머지된 스킬만 설치된다.
+
+### 2. 공통 지침: `AGENTS.md`
+
+`AGENTS.md`는 스킬이 아니라서 `skills` CLI로 설치되지 않는다. clone한 저장소에서 symlink를 건다. 기존 파일이 있으면 먼저 백업한다.
+
+```bash
+git clone https://github.com/good-riverdeer/dotagents.git ~/workspace/dotagents
 REPO=~/workspace/dotagents
-ln -s $REPO/.agents/AGENTS.md ~/.agents/AGENTS.md              # ~/.claude/CLAUDE.md, ~/.codex/AGENTS.md가 이 파일을 가리킴
-ln -s $REPO/.agents/skills/<name> ~/.agents/skills/<name>
-ln -s ../../.agents/skills/<name> ~/.claude/skills/<name>
+mkdir -p ~/.agents ~/.claude ~/.codex
+ln -sf $REPO/.agents/AGENTS.md ~/.agents/AGENTS.md
+ln -sf ~/.agents/AGENTS.md ~/.claude/CLAUDE.md
+ln -sf ~/.agents/AGENTS.md ~/.codex/AGENTS.md
+```
+
+이후에는 `git -C $REPO pull`만 하면 지침이 갱신된다.
+
+### 3. 플러그인과 standalone 스킬: 동기화 스크립트
+
+clone한 저장소에서 `plugins-lock.json`과 `skills-lock.json` 기준으로 설치한다. 먼저 dry-run으로 명령을 확인한 뒤 적용한다.
+
+```bash
+cd $REPO
+uv run scripts/sync-agent-plugins.py            # 실행할 명령만 출력
+uv run scripts/sync-agent-plugins.py --apply    # 실제 설치
+```
+
+설치 안 된 CLI(`claude`, `copilot`)는 건너뛴다. 하나라도 실패하면 종료 코드 1로 끝난다.
+
+### 4. 확인
+
+```bash
+uv run --with pyyaml scripts/validate.py     # 저장소 구성 검증
+npx skills list -g                           # 전역 스킬
+claude plugin list                           # Claude 플러그인
 ```
