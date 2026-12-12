@@ -1,10 +1,13 @@
 {
   "enabledPlugins": {
-    "claude-md-management@claude-plugins-official": true,
+    "frontend-slides@frontend-slides": true,
     "ponytail@ponytail": true,
     "superpowers@claude-plugins-official": true
   },
   "extraKnownMarketplaces": {
+    "frontend-slides": {
+      "source": { "source": "git", "url": "https://github.com/zarazhangrui/frontend-slides.git" }
+    },
     "ponytail": {
       "source": { "source": "git", "url": "https://github.com/DietrichGebert/ponytail.git" }
     }

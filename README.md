@@ -9,21 +9,27 @@
 |---|---|
 | `.agents/AGENTS.md` | 모든 에이전트 공통 지침 |
 | `.claude/CLAUDE.md` | `.agents/AGENTS.md`를 가리키는 symlink |
-| `.agents/skills/<name>/` | 스킬 원본. 이 저장소에서 직접 관리하는 것과 외부에서 설치한 것이 섞여 있음 |
+| `.agents/skills/<name>/` | 이 저장소가 직접 관리하는 스킬 원본 |
 | `.claude/skills/<name>` | `.agents/skills/<name>`을 가리키는 상대 symlink (Claude Code가 읽는 위치) |
 | `.claude/settings.json` | 프로젝트 공유 설정: 플러그인, marketplace, statusLine |
 | `.claude/statusline.sh` | statusLine 스크립트 |
 | `scripts/validate.py` | 스킬 frontmatter 등 구성 검증 (CI에서도 실행) |
 | `.github/workflows/` | 검증과 외부 스킬 주간 업데이트 워크플로 |
-| `skills-lock.json` | 외부에서 설치한 스킬의 출처와 해시 (`npx skills`가 관리) |
+| `skills-lock.json` | 예외적으로 standalone으로 설치한 스킬의 출처와 해시 (`npx skills`가 관리) |
+| `plugins-lock.json` | Claude Code와 Copilot에 설치할 승인 플러그인 목록 |
+| `scripts/sync-agent-plugins.py` | 승인 플러그인을 두 에이전트에 동기화하는 스크립트 |
 
 ### 스킬 목록
 
 | 스킬 | 관리 방식 |
 |---|---|
 | `git-branch-convention` | 직접 관리 |
+| `python-backend-engineering` | 직접 관리 |
 | `sonarqube-community-scan` | 직접 관리 |
-| `find-skills`, `frontend-slides`, `orca-cli`, `orca-computer-use`, `orchestration` | 외부 설치. `skills-lock.json`에 출처 기록 |
+| `find-skills` | 외부 standalone 스킬. `skills-lock.json`에 출처 기록 |
+| `frontend-slides` | 승인 플러그인 (`plugins-lock.json`) |
+
+`orca-cli`, `orca-computer-use`, `orchestration`은 Orca가 별도로 관리하므로 이 저장소의 관리 대상이 아니다.
 
 ## 새 스킬 추가
 
@@ -37,29 +43,38 @@
 ## 플러그인
 
 `.claude/settings.json`의 `enabledPlugins`가 활성화할 플러그인을 선언하고, `extraKnownMarketplaces`가 기본 제공이 아닌 marketplace를 등록한다.
-이 저장소를 연 Claude Code는 처음 실행할 때 marketplace 등록과 플러그인 설치를 안내한다. 수동으로 설치하려면:
+승인된 외부 플러그인은 `plugins-lock.json`이 Claude Code와 Copilot 모두의 정본으로 관리한다.
+이 저장소를 연 Claude Code는 아래 세 플러그인만 활성화한다.
 
 ```text
+/plugin marketplace add https://github.com/zarazhangrui/frontend-slides.git
+/plugin install frontend-slides@frontend-slides
 /plugin marketplace add DietrichGebert/ponytail          # ponytail marketplace (한 번만)
 /plugin install superpowers@claude-plugins-official
-/plugin install claude-md-management@claude-plugins-official
 /plugin install ponytail@ponytail
 ```
 
 `claude-plugins-official`은 Claude Code 기본 marketplace라서 별도 등록이 필요 없다.
+`frontend-slides`는 Claude와 Copilot 모두에 승인된 외부 스킬로 관리하며, `plugins-lock.json`에 출처를 기록한다.
 
 ### 설치 시점의 버전 기록
 
-플러그인은 설정 파일로 버전을 고정할 수 없으므로 재현이 필요할 때 참고하도록 기록만 남긴다.
-(`~/.claude/plugins/installed_plugins.json` 기준, 2026-11-07, ponytail은 같은 날 갱신)
+플러그인은 설정 파일로 버전을 고정할 수 없으므로 `plugins-lock.json`에 출처와 버전을 기록한다.
+아래 표는 참고용 스냅샷이다. `sync-agent-plugins.py`는 버전을 고정하지 않고 최신 버전을 설치하므로, lock의 `version`과 `gitCommitSha`는 기록용이다.
 
 | 플러그인 | 버전 | git commit |
 |---|---|---|
-| `superpowers@claude-plugins-official` | 7.0.0 | `bb92a77741419a4ab5f06e711a283343f1ada0c3` |
-| `claude-md-management@claude-plugins-official` | 1.0.0 | `8deab8460a9d4df5a01315ef722a5ca6b061c074` |
-| `ponytail@ponytail` | 5.3.3 | `96608e078b2d5ea607c5c3b8b5a54d1c1fba6846` |
+| `frontend-slides@frontend-slides` | 2.1.0 | `9906a34d640d2111f724544cbc50f7f130569ae1` |
+| `superpowers@claude-plugins-official` | 7.0.2 | `22f0b463e7a5e579904dd6211a520321035526f7` |
+| `ponytail@ponytail` | 5.4.0 | `4b36f09c2754e7663f93afe1ee8b79b684e59356` |
 
-특정 버전이 필요하면 marketplace를 clone한 뒤 해당 commit으로 checkout한 로컬 경로를 marketplace로 등록한다.
+Copilot은 별도 `.copilot/` 설정을 만들지 않고, 저장소 루트의 `.agents/` 스킬과 공통 플러그인 목록을 사용한다.
+동기화 결과를 먼저 확인한 뒤 적용하려면:
+
+```bash
+uv run scripts/sync-agent-plugins.py
+uv run scripts/sync-agent-plugins.py --apply
+```
 
 ## statusLine
 
@@ -71,18 +86,13 @@
 
 ### 외부 설치 스킬
 
-```bash
-npx skills update -p -y     # 최신 버전을 받고 skills-lock.json 해시를 갱신
-git diff                    # 상류 변경 내용 검토 후 커밋
-```
-
-다른 머신에서 lock 기준 상태로 복원할 때는 `npx skills experimental_install`을 쓴다.
-직접 만든 스킬(`git-branch-convention`, `sonarqube-community-scan`)은 lock 대상이 아니다.
+외부 스킬 묶음은 개별 `npx skills` 복사본 대신 승인 플러그인으로 관리한다.
+개별 skill 출처가 필요한 예외만 `skills-lock.json`에 남긴다.
+직접 만든 스킬(`git-branch-convention`, `python-backend-engineering`, `sonarqube-community-scan`)은 lock 대상이 아니다.
 
 ### 플러그인
 
 Claude Code에서 `/plugin update`를 실행한 뒤 아래 명령으로 현재 버전을 확인하고, 위 "설치 시점의 버전 기록" 표를 갱신한다.
-(`everything-claude-code`는 이 저장소 대상이 아니므로 표에 넣지 않는다.)
 
 ```bash
 jq -r '.plugins|to_entries[]|.key as $k|.value[]|"\($k) \(.version) \(.gitCommitSha)"' ~/.claude/plugins/installed_plugins.json
@@ -93,9 +103,9 @@ jq -r '.plugins|to_entries[]|.key as $k|.value[]|"\($k) \(.version) \(.gitCommit
 | 워크플로 | 시점 | 동작 |
 |---|---|---|
 | `validate.yml` | push(main), PR | `scripts/validate.py` 실행 |
-| `update-skills.yml` | 매주 토요일 06:00 KST + 수동 | `npx skills update -p -y` 후 변경이 있으면 `chore/update-skills` PR 생성 |
+| `update-skills.yml` | 매주 토요일 06:00 KST + 수동 | standalone 스킬과 잠금 파일을 갱신한 뒤 `chore/update-agent-assets` PR 생성 |
 
-`validate.py`가 검사하는 것: 스킬 frontmatter(`name`이 디렉터리명과 일치, `description` 존재 및 1024자 이하), `.claude/skills` symlink의 존재와 유효성, JSON 파일 형식, `skills-lock.json`과 디렉터리 일치, SonarQube 토큰 유출.
+`validate.py`가 검사하는 것: 스킬 frontmatter(`name`이 디렉터리명과 일치, `description` 존재 및 1024자 이하), `.claude/skills` symlink의 존재와 유효성, JSON 파일 형식, `skills-lock.json`과 디렉터리 일치, `.claude/settings.json`과 `plugins-lock.json`의 활성 플러그인 일치, SonarQube 토큰 유출.
 로컬에서는 `uv run --with pyyaml scripts/validate.py`로 실행한다.
 
 `update-skills.yml`이 PR을 만들려면 저장소 설정(Settings → Actions → General)에서 "Allow GitHub Actions to create and approve pull requests"를 켜야 한다.

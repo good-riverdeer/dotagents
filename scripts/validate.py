@@ -46,7 +46,7 @@ for link in links.iterdir():
     if not link.exists():
         err(f".claude/skills/{link.name}: dangling symlink")
 
-for name in (".claude/settings.json", "skills-lock.json"):
+for name in (".claude/settings.json", "skills-lock.json", "plugins-lock.json"):
     try:
         json.loads((root / name).read_text())
     except Exception as e:  # noqa: BLE001
@@ -56,6 +56,32 @@ lock = json.loads((root / "skills-lock.json").read_text())["skills"]
 for name in lock:
     if not (root / ".agents/skills" / name).is_dir():
         err(f"skills-lock.json: {name} has no directory")
+
+plugin_lock = json.loads((root / "plugins-lock.json").read_text())["plugins"]
+if set(plugin_lock) != {"claude", "copilot"}:
+    err("plugins-lock.json: expected claude and copilot plugin lists")
+    plugin_lock = {"claude": [], "copilot": []}
+
+claude_settings = json.loads((root / ".claude/settings.json").read_text())
+enabled = claude_settings.get("enabledPlugins", {})
+claude_ids = {p["id"] for p in plugin_lock["claude"]}
+enabled_ids = {name for name, active in enabled.items() if active}
+if enabled_ids != claude_ids:
+    err(
+        "plugins-lock.json: Claude enabledPlugins mismatch "
+        f"(lock={sorted(claude_ids)}, settings={sorted(enabled_ids)})"
+    )
+
+for agent, plugins in plugin_lock.items():
+    for plugin in plugins:
+        for field in ("id", "source"):
+            if not isinstance(plugin.get(field), str) or not plugin[field]:
+                err(f"plugins-lock.json: {agent} plugin missing {field}")
+
+for plugin in plugin_lock["claude"]:
+    for field in ("marketplace", "version", "gitCommitSha"):
+        if not isinstance(plugin.get(field), str) or not plugin[field]:
+            err(f"plugins-lock.json: Claude {plugin.get('id')} missing {field}")
 
 # SonarQube tokens (sqa_/sqp_/squ_) must never be committed
 token = re.compile(r"\bsq[apu]_[0-9a-f]{40}\b")
