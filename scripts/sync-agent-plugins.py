@@ -1,16 +1,32 @@
-"""Install the repository's approved plugins for Claude and Copilot."""
+"""Sync this repository's AGENTS.md, standalone skills and plugins to the local machine.
+
+Works from a clone or straight from GitHub (no clone needed):
+    uv run https://raw.githubusercontent.com/good-riverdeer/dotagents/main/scripts/sync-agent-plugins.py --apply
+"""
 
 import json
 import shutil
 import subprocess
 import sys
+import urllib.request
 from pathlib import Path
 
 
+RAW = "https://raw.githubusercontent.com/good-riverdeer/dotagents/main/"
 root = Path(__file__).resolve().parent.parent
-lock = json.loads((root / "plugins-lock.json").read_text())
 apply = "--apply" in sys.argv
 failed: list[str] = []
+
+
+def read(name: str) -> str:
+    """Read a repo file from the local clone, else from GitHub main."""
+    if (root / name).is_file():
+        return (root / name).read_text()
+    with urllib.request.urlopen(RAW + name, timeout=30) as response:
+        return response.read().decode()
+
+
+lock = json.loads(read("plugins-lock.json"))
 
 
 def run(command: list[str]) -> None:
@@ -19,7 +35,23 @@ def run(command: list[str]) -> None:
         failed.append(" ".join(command))
 
 
-skills_lock = json.loads((root / "skills-lock.json").read_text())
+agents_md = read(".agents/AGENTS.md")
+print("[agents-md]")
+for target in (
+    Path.home() / ".agents/AGENTS.md",
+    Path.home() / ".claude/CLAUDE.md",
+    Path.home() / ".codex/AGENTS.md",
+):
+    print(f"copy AGENTS.md -> {target}")
+    if not apply:
+        continue
+    target.parent.mkdir(parents=True, exist_ok=True)
+    # symlink는 가리키는 파일에 그대로 써지므로 백업 대상이 아니다.
+    if target.is_file() and not target.is_symlink() and target.read_text() != agents_md:
+        shutil.copy2(target, target.with_name(target.name + ".bak"))
+    target.write_text(agents_md)
+
+skills_lock = json.loads(read("skills-lock.json"))
 if skills_lock["skills"] and shutil.which("npx"):
     print("[standalone-skills]")
     for name, skill in skills_lock["skills"].items():

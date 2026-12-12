@@ -113,7 +113,7 @@ jq -r '.plugins|to_entries[]|.key as $k|.value[]|"\($k) \(.version) \(.gitCommit
 
 ## 다른 로컬 머신에서 동기화하기
 
-새 머신(또는 다른 머신)을 이 저장소 기준으로 맞추는 절차다. 필요한 CLI는 `git`, `node`(npx), `uv`, 그리고 쓰는 에이전트(`claude`, `copilot`)다.
+새 머신(또는 다른 머신)을 이 저장소 기준으로 맞추는 절차다. 필요한 CLI는 `node`(npx), `uv`, 그리고 쓰는 에이전트(`claude`, `copilot`)다.
 
 ### 1. 스킬: `skills` CLI로 설치
 
@@ -129,34 +129,23 @@ npx skills add good-riverdeer/dotagents -g -a '*' -s git-branch-convention -y   
 - 설치된 스킬 확인: `npx skills list -g`
 - 기본 브랜치(`main`)에 머지된 스킬만 설치된다.
 
-### 2. 공통 지침: `AGENTS.md`
+### 2. 공통 지침, standalone 스킬, 플러그인: 동기화 스크립트
 
-`AGENTS.md`는 스킬이 아니라서 `skills` CLI로 설치되지 않는다. clone한 저장소에서 symlink를 건다. 기존 파일이 있으면 먼저 백업한다.
-
-```bash
-git clone https://github.com/good-riverdeer/dotagents.git ~/workspace/dotagents
-REPO=~/workspace/dotagents
-mkdir -p ~/.agents ~/.claude ~/.codex
-ln -sf $REPO/.agents/AGENTS.md ~/.agents/AGENTS.md
-ln -sf ~/.agents/AGENTS.md ~/.claude/CLAUDE.md
-ln -sf ~/.agents/AGENTS.md ~/.codex/AGENTS.md
-```
-
-이후에는 `git -C $REPO pull`만 하면 지침이 갱신된다.
-
-### 3. 플러그인과 standalone 스킬: 동기화 스크립트
-
-clone한 저장소에서 `plugins-lock.json`과 `skills-lock.json` 기준으로 설치한다. 먼저 dry-run으로 명령을 확인한 뒤 적용한다.
+clone 없이 GitHub에서 스크립트를 바로 실행한다. 스크립트가 `AGENTS.md`, `skills-lock.json`, `plugins-lock.json`을 GitHub `main`에서 내려받아 적용한다. 먼저 dry-run으로 확인한 뒤 적용한다.
 
 ```bash
-cd $REPO
-uv run scripts/sync-agent-plugins.py            # 실행할 명령만 출력
-uv run scripts/sync-agent-plugins.py --apply    # 실제 설치
+URL=https://raw.githubusercontent.com/good-riverdeer/dotagents/main/scripts/sync-agent-plugins.py
+uv run $URL            # 실행할 작업만 출력
+uv run $URL --apply    # 실제 적용
 ```
 
-설치 안 된 CLI(`claude`, `copilot`)는 건너뛴다. 하나라도 실패하면 종료 코드 1로 끝난다.
+- `AGENTS.md`를 `~/.agents/AGENTS.md`, `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`에 복사한다. 내용이 다른 기존 일반 파일은 `.bak`으로 백업한다. 복사본이라 저장소가 바뀌면 스크립트를 다시 실행해야 한다.
+- `skills-lock.json`의 standalone 스킬을 `npx skills add -g`로 설치한다.
+- `plugins-lock.json`의 플러그인을 Claude와 Copilot에 설치한다.
+- 설치 안 된 CLI(`claude`, `copilot`)는 건너뛴다. 하나라도 실패하면 종료 코드 1로 끝난다.
+- clone한 저장소에서 `uv run scripts/sync-agent-plugins.py`로 실행하면 GitHub 대신 로컬 파일을 쓴다.
 
-### 4. 확인
+### 3. 확인
 
 ```bash
 uv run --with pyyaml scripts/validate.py     # 저장소 구성 검증
