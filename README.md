@@ -65,7 +65,7 @@
 | 플러그인 | 버전 | git commit |
 |---|---|---|
 | `frontend-slides@frontend-slides` | 2.1.0 | `9906a34d640d2111f724544cbc50f7f130569ae1` |
-| `superpowers@claude-plugins-official` | 7.0.2 | `22f0b463e7a5e579904dd6211a520321035526f7` |
+| `superpowers@claude-plugins-official` | 7.1.0 | `522986dabe61efd8bee711a6ffe30df679cf6195` |
 | `ponytail@ponytail` | 5.4.0 | `4b36f09c2754e7663f93afe1ee8b79b684e59356` |
 
 Copilot은 별도 `.copilot/` 설정을 만들지 않고, 저장소 루트의 `.agents/` 스킬과 공통 플러그인 목록을 사용한다.
