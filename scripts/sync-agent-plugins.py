@@ -86,7 +86,6 @@ for agent in ("claude", "copilot"):
     for plugin in lock["plugins"][agent]:
         if agent == "claude":
             run([cli, "plugin", "install", plugin["id"]])
-            run([cli, "plugin", "enable", plugin["id"]])
         elif plugin.get("marketplace"):
             run([cli, "plugin", "install", plugin["id"]])
         else:
