@@ -1,4 +1,4 @@
-name: update-skills
+name: update-agent-assets
 on:
   schedule:
     - cron: "0 21 * * 5" # 매주 토요일 06:00 KST (금요일 21:00 UTC)
@@ -18,10 +18,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      # 에이전트가 하나도 감지되지 않으면 skills CLI가 모든 에이전트(Eve의 agent/skills 포함)에 설치한다.
-      # ~/.claude를 만들어 Claude Code를 감지시키면 .agents/skills + .claude/skills symlink에만 설치된다.
+      # standalone 스킬만 갱신한다. 플러그인은 plugins-lock.json과 Claude settings로 관리한다.
+      - uses: astral-sh/setup-uv@v5
       - run: mkdir -p ~/.claude
       - run: npx -y skills update -p -y
+      - run: uv run --with pyyaml scripts/validate.py
       # lock 해시는 설치 경로(로컬 clone / CI)에 따라 값이 달라 파일 변화 없이도 바뀐다.
       # 스킬 파일이 그대로면 lock만 바뀐 것이므로 되돌려 PR이 생기지 않게 한다.
       - run: |
@@ -30,9 +31,10 @@ jobs:
           fi
       - uses: peter-evans/create-pull-request@v7
         with:
-          branch: chore/update-skills
+          branch: chore/update-agent-assets
           base: main
-          title: "chore: update external skills"
-          commit-message: "chore: update external skills"
+          title: "chore: update agent assets"
+          commit-message: "chore: update agent assets"
           body: |
-            `npx skills update -p -y` 결과입니다. 머지 전에 상류 변경 내용을 diff로 검토하세요.
+            standalone 스킬은 `npx skills update -p -y`로 갱신했습니다.
+            플러그인은 `plugins-lock.json`과 `.claude/settings.json`을 기준으로 관리합니다.
