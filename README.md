@@ -9,7 +9,9 @@
 |---|---|
 | `.agents/AGENTS.md` | 모든 에이전트 공통 지침 |
 | `.claude/CLAUDE.md` | `.agents/AGENTS.md`를 가리키는 symlink |
-| `.agents/skills/<name>/` | 이 저장소가 직접 관리하는 스킬 원본 |
+| `.claude-plugin/marketplace.json` | 이 저장소를 Claude Code plugin marketplace(`dotagents`)로 노출 |
+| `plugins/<plugin>/` | 이 저장소가 직접 관리하는 플러그인 (`.claude-plugin/plugin.json`, `skills/`, `output-styles/`) |
+| `.agents/skills/<name>/` | 외부 standalone 스킬 (`skills-lock.json` 관리) |
 | `.claude/skills/<name>` | `.agents/skills/<name>`을 가리키는 상대 symlink (Claude Code가 읽는 위치) |
 | `.claude/settings.json` | 프로젝트 공유 설정: 플러그인, marketplace, statusLine |
 | `.claude/statusline.sh` | statusLine 스크립트 |
@@ -19,34 +21,40 @@
 | `plugins-lock.json` | Claude Code와 Copilot에 설치할 승인 플러그인 목록 |
 | `scripts/sync-agent-plugins.py` | 승인 플러그인을 두 에이전트에 동기화하는 스크립트 |
 
-### 스킬 목록
+### 플러그인과 스킬 목록
 
-| 스킬 | 관리 방식 |
-|---|---|
-| `git-branch-convention` | 직접 관리 |
-| `python-backend-engineering` | 직접 관리 |
-| `sonarqube-community-scan` | 직접 관리 |
-| `find-skills` | 외부 standalone 스킬. `skills-lock.json`에 출처 기록 |
-| `frontend-slides` | 승인 플러그인 (`plugins-lock.json`) |
+스킬은 개별 단위가 아니라 플러그인 단위로 관리한다.
+
+| 플러그인 | 내용 | 관리 방식 |
+|---|---|---|
+| `dotagents@dotagents` | 스킬 `git-branch-convention`, `python-backend-engineering`, `sonarqube-community-scan` | 직접 관리 (`plugins/dotagents`) |
+| `fluent-korean@dotagents` | output-style `fluent-korean`, `fluent-korean-not-coding` | [snflkd/fluent-korean](https://github.com/snflkd/fluent-korean) `ce8683f`에서 가져옴 (MIT, `plugins/fluent-korean/LICENSE`) |
+| `frontend-slides`, `superpowers`, `ponytail` | 외부 플러그인 | 승인 플러그인 (`plugins-lock.json`) |
+| (standalone) `find-skills` | 외부 스킬 | `skills-lock.json`에 출처 기록 |
+
+`fluent-korean`은 output-style 플러그인이라 Claude Code 전용이다. 설치 뒤 `/config`에서 output style을 고르고 새 세션(또는 `/clear`)에서 적용된다. 원본 갱신은 upstream의 `plugins/fluent-korean`을 다시 복사하고 위 커밋을 바꾼다.
 
 `orca-cli`, `orca-computer-use`, `orchestration`은 Orca가 별도로 관리하므로 이 저장소의 관리 대상이 아니다.
 
 ## 새 스킬 추가
 
-1. `.agents/skills/<name>/SKILL.md`를 만든다. frontmatter에 `name`과 `description`이 필요하다.
-2. Claude Code용 symlink를 만든다.
-   ```bash
-   ln -s ../../.agents/skills/<name> .claude/skills/<name>
-   ```
-3. 위 표에 한 줄 추가한다.
+1. `plugins/dotagents/skills/<name>/SKILL.md`를 만든다. frontmatter에 `name`(디렉터리명과 같게)과 `description`이 필요하다.
+2. `plugins/dotagents/.claude-plugin/plugin.json`의 `version`을 올린다. Claude Code는 버전이 바뀌어야 플러그인 갱신을 받는다.
+3. 위 표를 갱신한다.
+
+성격이 다른 묶음이면 `plugins/<new-plugin>/.claude-plugin/plugin.json`을 만들고, `.claude-plugin/marketplace.json`, `.claude/settings.json`의 `enabledPlugins`, `plugins-lock.json`에 추가한다.
+머지 전 로컬에서 시험하려면 `claude --plugin-dir plugins/dotagents`로 실행한다. (이 저장소의 settings는 GitHub `main`의 marketplace를 쓴다.)
 
 ## 플러그인
 
 `.claude/settings.json`의 `enabledPlugins`가 활성화할 플러그인을 선언하고, `extraKnownMarketplaces`가 기본 제공이 아닌 marketplace를 등록한다.
 승인된 외부 플러그인은 `plugins-lock.json`이 Claude Code와 Copilot 모두의 정본으로 관리한다.
-이 저장소를 연 Claude Code는 아래 세 플러그인만 활성화한다.
+이 저장소를 연 Claude Code는 아래 플러그인만 활성화한다.
 
 ```text
+/plugin marketplace add good-riverdeer/dotagents          # 이 저장소 marketplace
+/plugin install dotagents@dotagents
+/plugin install fluent-korean@dotagents
 /plugin marketplace add https://github.com/zarazhangrui/frontend-slides.git
 /plugin install frontend-slides@frontend-slides
 /plugin marketplace add DietrichGebert/ponytail          # ponytail marketplace (한 번만)
@@ -60,7 +68,7 @@
 ### 설치 시점의 버전 기록
 
 플러그인은 설정 파일로 버전을 고정할 수 없으므로 `plugins-lock.json`에 출처와 버전을 기록한다.
-아래 표는 참고용 스냅샷이다. `sync-agent-plugins.py`는 버전을 고정하지 않고 최신 버전을 설치하므로, lock의 `version`과 `gitCommitSha`는 기록용이다.
+아래 표는 외부 플러그인의 참고용 스냅샷이다. 이 저장소의 플러그인(`@dotagents`)은 `plugin.json`의 `version`이 기준이며 `gitCommitSha`를 기록하지 않는다. `sync-agent-plugins.py`는 버전을 고정하지 않고 최신 버전을 설치하므로, lock의 `version`과 `gitCommitSha`는 기록용이다.
 
 | 플러그인 | 버전 | git commit |
 |---|---|---|
@@ -88,7 +96,7 @@ uv run scripts/sync-agent-plugins.py --apply
 
 외부 스킬 묶음은 개별 `npx skills` 복사본 대신 승인 플러그인으로 관리한다.
 개별 skill 출처가 필요한 예외만 `skills-lock.json`에 남긴다.
-직접 만든 스킬(`git-branch-convention`, `python-backend-engineering`, `sonarqube-community-scan`)은 lock 대상이 아니다.
+이 저장소의 플러그인은 lock 해시 대상이 아니다.
 
 ### 플러그인
 
@@ -105,7 +113,7 @@ jq -r '.plugins|to_entries[]|.key as $k|.value[]|"\($k) \(.version) \(.gitCommit
 | `validate.yml` | push(main), PR | `scripts/validate.py` 실행 |
 | `update-skills.yml` | 매주 토요일 06:00 KST + 수동 | standalone 스킬과 잠금 파일을 갱신한 뒤 `chore/update-agent-assets` PR 생성 |
 
-`validate.py`가 검사하는 것: 스킬 frontmatter(`name`이 디렉터리명과 일치, `description` 존재 및 1024자 이하), `.claude/skills` symlink의 존재와 유효성, JSON 파일 형식, `skills-lock.json`과 디렉터리 일치, `.claude/settings.json`과 `plugins-lock.json`의 활성 플러그인 일치, SonarQube 토큰 유출.
+`validate.py`가 검사하는 것: `marketplace.json`의 각 플러그인 `plugin.json` 존재와 이름 일치, 로컬 플러그인의 lock 등록, 스킬 frontmatter(`name`이 디렉터리명과 일치, `description` 존재 및 1024자 이하), `.claude/skills` symlink의 존재와 유효성, JSON 파일 형식, `skills-lock.json`과 디렉터리 일치, `.claude/settings.json`과 `plugins-lock.json`의 활성 플러그인 일치, SonarQube 토큰 유출.
 로컬에서는 `uv run --with pyyaml scripts/validate.py`로 실행한다.
 
 `update-skills.yml`이 PR을 만들려면 저장소 설정(Settings → Actions → General)에서 "Allow GitHub Actions to create and approve pull requests"를 켜야 한다.
@@ -115,8 +123,9 @@ jq -r '.plugins|to_entries[]|.key as $k|.value[]|"\($k) \(.version) \(.gitCommit
 
 새 머신(또는 다른 머신)을 이 저장소 기준으로 맞추는 절차다. 필요한 CLI는 `node`(npx), `uv`, 그리고 쓰는 에이전트(`claude`, `copilot`)다.
 
-### 1. 스킬: `skills` CLI로 설치
+### 1. (선택) 플러그인을 지원하지 않는 에이전트용 스킬: `skills` CLI로 설치
 
+Claude Code와 Copilot은 2단계에서 플러그인으로 받으므로 이 단계가 필요 없다. Codex 등에는 `skills` CLI가 `plugins/*/skills`의 스킬을 찾아 설치한다. (output-style은 대상이 아니다.)
 저장소를 clone하지 않고 GitHub에서 바로 전역(`-g`) 설치한다. 모든 에이전트의 전역 스킬 디렉터리(`~/.agents/skills` 등)에 들어간다.
 
 ```bash
@@ -141,7 +150,7 @@ uv run $URL --apply    # 실제 적용
 
 - `AGENTS.md`를 `~/.agents/AGENTS.md`, `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`에 복사한다. 내용이 다른 기존 일반 파일은 `.bak`으로 백업한다. 복사본이라 저장소가 바뀌면 스크립트를 다시 실행해야 한다.
 - `skills-lock.json`의 standalone 스킬을 `npx skills add -g`로 설치한다.
-- `plugins-lock.json`의 플러그인을 Claude와 Copilot에 설치한다.
+- `plugins-lock.json`의 플러그인(이 저장소의 `dotagents`, `fluent-korean` 포함)을 Claude와 Copilot에 설치한다. Copilot에는 output-style을 지원하지 않으므로 `fluent-korean`을 설치하지 않는다.
 - 설치 안 된 CLI(`claude`, `copilot`)는 건너뛴다. 하나라도 실패하면 종료 코드 1로 끝난다.
 - clone한 저장소에서 `uv run scripts/sync-agent-plugins.py`로 실행하면 GitHub 대신 로컬 파일을 쓴다.
 

@@ -1,0 +1,10 @@
+{
+  "name": "dotagents",
+  "version": "1.0.0",
+  "description": "직접 관리하는 개인 스킬 묶음: git-branch-convention, python-backend-engineering, sonarqube-community-scan",
+  "author": {
+    "name": "good-riverdeer",
+    "url": "https://github.com/good-riverdeer"
+  },
+  "repository": "https://github.com/good-riverdeer/dotagents"
+}

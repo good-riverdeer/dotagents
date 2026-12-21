@@ -1,0 +1,21 @@
+{
+  "name": "dotagents",
+  "owner": {
+    "name": "good-riverdeer"
+  },
+  "metadata": {
+    "description": "good-riverdeer 개인 에이전트 플러그인 마켓플레이스"
+  },
+  "plugins": [
+    {
+      "name": "dotagents",
+      "source": "./plugins/dotagents",
+      "description": "직접 관리하는 개인 스킬 묶음"
+    },
+    {
+      "name": "fluent-korean",
+      "source": "./plugins/fluent-korean",
+      "description": "유창한 한국어 출력 스타일. snflkd/fluent-korean@ce8683f0eba8cddb91de4dcd151425ff73e60498 에서 가져옴 (MIT)."
+    }
+  ]
+}

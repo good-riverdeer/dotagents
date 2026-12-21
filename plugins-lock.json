@@ -2,6 +2,18 @@
   "plugins": {
     "claude": [
       {
+        "id": "dotagents@dotagents",
+        "marketplace": "dotagents",
+        "source": "good-riverdeer/dotagents",
+        "version": "1.0.0"
+      },
+      {
+        "id": "fluent-korean@dotagents",
+        "marketplace": "dotagents",
+        "source": "good-riverdeer/dotagents",
+        "version": "1.0.0"
+      },
+      {
         "id": "frontend-slides@frontend-slides",
         "marketplace": "frontend-slides",
         "source": "https://github.com/zarazhangrui/frontend-slides.git",
@@ -24,6 +36,11 @@
       }
     ],
     "copilot": [
+      {
+        "id": "dotagents",
+        "source": "good-riverdeer/dotagents:plugins/dotagents",
+        "version": "1.0.0"
+      },
       {
         "id": "frontend-slides",
         "source": "zarazhangrui/frontend-slides:plugins/frontend-slides",
