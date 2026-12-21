@@ -1,0 +1,16 @@
+{
+  "name": "dotagents",
+  "owner": {
+    "name": "good-riverdeer"
+  },
+  "metadata": {
+    "description": "good-riverdeer 개인 에이전트 플러그인 마켓플레이스"
+  },
+  "plugins": [
+    {
+      "name": "dotagents",
+      "source": "./plugins/dotagents",
+      "description": "직접 관리하는 개인 스킬 묶음"
+    }
+  ]
+}

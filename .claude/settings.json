@@ -1,15 +1,35 @@
 {
   "enabledPlugins": {
+    "dotagents@dotagents": true,
+    "fluent-korean@fluent-korean": true,
     "frontend-slides@frontend-slides": true,
     "ponytail@ponytail": true,
     "superpowers@claude-plugins-official": true
   },
   "extraKnownMarketplaces": {
     "frontend-slides": {
-      "source": { "source": "git", "url": "https://github.com/zarazhangrui/frontend-slides.git" }
+      "source": {
+        "source": "git",
+        "url": "https://github.com/zarazhangrui/frontend-slides.git"
+      }
     },
     "ponytail": {
-      "source": { "source": "git", "url": "https://github.com/DietrichGebert/ponytail.git" }
+      "source": {
+        "source": "git",
+        "url": "https://github.com/DietrichGebert/ponytail.git"
+      }
+    },
+    "dotagents": {
+      "source": {
+        "source": "github",
+        "repo": "good-riverdeer/dotagents"
+      }
+    },
+    "fluent-korean": {
+      "source": {
+        "source": "git",
+        "url": "https://github.com/snflkd/fluent-korean.git"
+      }
     }
   },
   "statusLine": {

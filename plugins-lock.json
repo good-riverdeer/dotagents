@@ -2,6 +2,19 @@
   "plugins": {
     "claude": [
       {
+        "id": "dotagents@dotagents",
+        "marketplace": "dotagents",
+        "source": "good-riverdeer/dotagents",
+        "version": "1.0.0"
+      },
+      {
+        "id": "fluent-korean@fluent-korean",
+        "marketplace": "fluent-korean",
+        "source": "https://github.com/snflkd/fluent-korean.git",
+        "version": "1.0.0",
+        "gitCommitSha": "ce8683f0eba8cddb91de4dcd151425ff73e60498"
+      },
+      {
         "id": "frontend-slides@frontend-slides",
         "marketplace": "frontend-slides",
         "source": "https://github.com/zarazhangrui/frontend-slides.git",
@@ -24,6 +37,11 @@
       }
     ],
     "copilot": [
+      {
+        "id": "dotagents",
+        "source": "good-riverdeer/dotagents:plugins/dotagents",
+        "version": "1.0.0"
+      },
       {
         "id": "frontend-slides",
         "source": "zarazhangrui/frontend-slides:plugins/frontend-slides",

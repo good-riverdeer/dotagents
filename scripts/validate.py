@@ -1,4 +1,4 @@
-"""Validate repo layout: skill frontmatter, symlinks, JSON files, leaked tokens.
+"""Validate repo layout: plugin manifests, skill frontmatter, symlinks, JSON files, leaked tokens.
 
 Run: uv run --with pyyaml scripts/validate.py
 """
@@ -17,7 +17,9 @@ def err(msg: str) -> None:
     errors.append(msg)
 
 
-skills = sorted(p for p in (root / ".agents/skills").iterdir() if p.is_dir())
+# standalone skills (.agents/skills) plus skills bundled in this repo's plugins
+standalone = sorted(p for p in (root / ".agents/skills").iterdir() if p.is_dir())
+skills = standalone + sorted(p for p in root.glob("plugins/*/skills/*") if p.is_dir())
 for d in skills:
     f = d / "SKILL.md"
     if not f.is_file():
@@ -36,9 +38,9 @@ for d in skills:
     elif len(desc) > 1024:
         err(f"{d.name}: description {len(desc)} chars > 1024")
 
-# every skill must be reachable from .claude/skills, and links must resolve
+# every standalone skill must be reachable from .claude/skills, and links must resolve
 links = root / ".claude/skills"
-for d in skills:
+for d in standalone:
     link = links / d.name
     if not link.is_symlink() or link.resolve() != d.resolve():
         err(f".claude/skills/{d.name}: missing or wrong symlink")
@@ -46,11 +48,21 @@ for link in links.iterdir():
     if not link.exists():
         err(f".claude/skills/{link.name}: dangling symlink")
 
-for name in (".claude/settings.json", "skills-lock.json", "plugins-lock.json"):
+for name in (".claude/settings.json", ".claude-plugin/marketplace.json", "skills-lock.json", "plugins-lock.json"):
     try:
         json.loads((root / name).read_text())
     except Exception as e:  # noqa: BLE001
         err(f"{name}: invalid JSON ({e})")
+
+marketplace = json.loads((root / ".claude-plugin/marketplace.json").read_text())
+local_ids = set()
+for entry in marketplace["plugins"]:
+    manifest = root / entry["source"] / ".claude-plugin/plugin.json"
+    if not manifest.is_file():
+        err(f"marketplace.json: {entry['name']} has no {manifest.relative_to(root)}")
+    elif json.loads(manifest.read_text()).get("name") != entry["name"]:
+        err(f"{manifest.relative_to(root)}: name != marketplace entry {entry['name']!r}")
+    local_ids.add(f"{entry['name']}@{marketplace['name']}")
 
 lock = json.loads((root / "skills-lock.json").read_text())["skills"]
 for name in lock:
@@ -65,6 +77,8 @@ if set(plugin_lock) != {"claude", "copilot"}:
 claude_settings = json.loads((root / ".claude/settings.json").read_text())
 enabled = claude_settings.get("enabledPlugins", {})
 claude_ids = {p["id"] for p in plugin_lock["claude"]}
+if not local_ids <= claude_ids:
+    err(f"plugins-lock.json: missing local plugins {sorted(local_ids - claude_ids)}")
 enabled_ids = {name for name, active in enabled.items() if active}
 if enabled_ids != claude_ids:
     err(
@@ -79,7 +93,9 @@ for agent, plugins in plugin_lock.items():
                 err(f"plugins-lock.json: {agent} plugin missing {field}")
 
 for plugin in plugin_lock["claude"]:
-    for field in ("marketplace", "version", "gitCommitSha"):
+    # local plugins ship from this repo, so a pinned commit would always be stale
+    fields = ("marketplace", "version") if plugin.get("id") in local_ids else ("marketplace", "version", "gitCommitSha")
+    for field in fields:
         if not isinstance(plugin.get(field), str) or not plugin[field]:
             err(f"plugins-lock.json: Claude {plugin.get('id')} missing {field}")
 
