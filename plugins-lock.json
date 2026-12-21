@@ -8,10 +8,11 @@
         "version": "1.0.0"
       },
       {
-        "id": "fluent-korean@dotagents",
-        "marketplace": "dotagents",
-        "source": "good-riverdeer/dotagents",
-        "version": "1.0.0"
+        "id": "fluent-korean@fluent-korean",
+        "marketplace": "fluent-korean",
+        "source": "https://github.com/snflkd/fluent-korean.git",
+        "version": "1.0.0",
+        "gitCommitSha": "ce8683f0eba8cddb91de4dcd151425ff73e60498"
       },
       {
         "id": "frontend-slides@frontend-slides",

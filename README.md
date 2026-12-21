@@ -28,11 +28,11 @@
 | 플러그인 | 내용 | 관리 방식 |
 |---|---|---|
 | `dotagents@dotagents` | 스킬 `git-branch-convention`, `python-backend-engineering`, `sonarqube-community-scan` | 직접 관리 (`plugins/dotagents`) |
-| `fluent-korean@dotagents` | output-style `fluent-korean`, `fluent-korean-not-coding` | [snflkd/fluent-korean](https://github.com/snflkd/fluent-korean) `ce8683f`에서 가져옴 (MIT, `plugins/fluent-korean/LICENSE`) |
+| `fluent-korean@fluent-korean` | output-style `fluent-korean`, `fluent-korean-not-coding` | 외부 승인 플러그인 ([snflkd/fluent-korean](https://github.com/snflkd/fluent-korean), `plugins-lock.json`) |
 | `frontend-slides`, `superpowers`, `ponytail` | 외부 플러그인 | 승인 플러그인 (`plugins-lock.json`) |
 | (standalone) `find-skills` | 외부 스킬 | `skills-lock.json`에 출처 기록 |
 
-`fluent-korean`은 output-style 플러그인이라 Claude Code 전용이다. 설치 뒤 `/config`에서 output style을 고르고 새 세션(또는 `/clear`)에서 적용된다. 원본 갱신은 upstream의 `plugins/fluent-korean`을 다시 복사하고 위 커밋을 바꾼다.
+`fluent-korean`은 output-style 플러그인이라 Claude Code 전용이다. 설치 뒤 `/config`에서 output style을 고르고 새 세션(또는 `/clear`)에서 적용된다. 갱신은 다른 외부 플러그인처럼 `/plugin update`로 받는다.
 
 `orca-cli`, `orca-computer-use`, `orchestration`은 Orca가 별도로 관리하므로 이 저장소의 관리 대상이 아니다.
 
@@ -54,7 +54,8 @@
 ```text
 /plugin marketplace add good-riverdeer/dotagents          # 이 저장소 marketplace
 /plugin install dotagents@dotagents
-/plugin install fluent-korean@dotagents
+/plugin marketplace add snflkd/fluent-korean          # fluent-korean marketplace (한 번만)
+/plugin install fluent-korean@fluent-korean
 /plugin marketplace add https://github.com/zarazhangrui/frontend-slides.git
 /plugin install frontend-slides@frontend-slides
 /plugin marketplace add DietrichGebert/ponytail          # ponytail marketplace (한 번만)
@@ -74,6 +75,7 @@
 |---|---|---|
 | `frontend-slides@frontend-slides` | 2.1.0 | `9906a34d640d2111f724544cbc50f7f130569ae1` |
 | `superpowers@claude-plugins-official` | 7.1.0 | `522986dabe61efd8bee711a6ffe30df679cf6195` |
+| `fluent-korean@fluent-korean` | 1.0.0 | `ce8683f0eba8cddb91de4dcd151425ff73e60498` |
 | `ponytail@ponytail` | 5.4.0 | `4b36f09c2754e7663f93afe1ee8b79b684e59356` |
 
 Copilot은 별도 `.copilot/` 설정을 만들지 않고, 저장소 루트의 `.agents/` 스킬과 공통 플러그인 목록을 사용한다.
@@ -150,7 +152,7 @@ uv run $URL --apply    # 실제 적용
 
 - `AGENTS.md`를 `~/.agents/AGENTS.md`, `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`에 복사한다. 내용이 다른 기존 일반 파일은 `.bak`으로 백업한다. 복사본이라 저장소가 바뀌면 스크립트를 다시 실행해야 한다.
 - `skills-lock.json`의 standalone 스킬을 `npx skills add -g`로 설치한다.
-- `plugins-lock.json`의 플러그인(이 저장소의 `dotagents`, `fluent-korean` 포함)을 Claude와 Copilot에 설치한다. Copilot에는 output-style을 지원하지 않으므로 `fluent-korean`을 설치하지 않는다.
+- `plugins-lock.json`의 플러그인(이 저장소의 `dotagents` 포함)을 Claude와 Copilot에 설치한다. Copilot에는 output-style을 지원하지 않으므로 `fluent-korean`을 설치하지 않는다.
 - 설치 안 된 CLI(`claude`, `copilot`)는 건너뛴다. 하나라도 실패하면 종료 코드 1로 끝난다.
 - clone한 저장소에서 `uv run scripts/sync-agent-plugins.py`로 실행하면 GitHub 대신 로컬 파일을 쓴다.
 
